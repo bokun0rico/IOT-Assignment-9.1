@@ -2,7 +2,8 @@
 Name: Eloy Fernandez
 Date: 08/13/26
 Email: efernandez80322@uat.edu
-Description: 
+Description: This code uploads data to a Google Firebase through the M5Core2. That data is also displayed on the M5Core2 screen and relayed in the Serial Monitor. Every 10 seconds a number from the count will be uploaded
+with it increasing by 1 in every iteration. 
 */
 
 #include <WiFi.h>
@@ -25,7 +26,7 @@ FirebaseData fbdo;
 FirebaseAuth auth; 
 FirebaseConfig config; 
 
-
+// Creating variables
 char ssid[] = SECRET_SSID; 
 char pass[] = SECRET_PASS;
 unsigned long sendDataPrevMillis = 0; 
@@ -33,9 +34,12 @@ unsigned long count = 0;
 bool signupOK = false; 
 
 void setup() {
+  // Setup Serial Port
   Serial.begin(115200); 
+  //Setup M5Core2
   M5.begin();
   M5.Lcd.setTextSize(2);
+  // Connecting to WiFi
   WiFi.begin(ssid, pass); 
   Serial.println("Connecting to WiFi"); 
   while(WiFi.status() != WL_CONNECTED){
@@ -67,21 +71,26 @@ void setup() {
 }
 
 void loop() {
+  // Checks how long it has been since Firebase has been updated
   if(Firebase.ready() && (millis() - sendDataPrevMillis > 10000 || sendDataPrevMillis == 0)){
     sendDataPrevMillis = millis();
 
+    // Adds a count to the database and prints to Serial Monitor
     if(Firebase.RTDB.pushInt(&fbdo, "/test/counter", count)){
       Serial.println("Data sent successfully!");
       Serial.print("Path: ");
       Serial.println(fbdo.dataPath());
       Serial.print("Value: ");
       Serial.println(count);
+      // Prints the count to the M5Core2 Screen
       M5.Lcd.fillScreen(BLACK);
       M5.Lcd.setCursor(10,10);
       M5.Lcd.print("Count Uploaded: " + String(count));
+      // Iterates the count up by 1
       count++; 
     }
     else{
+      // Prints error message in Serial Monitor if data fails to upload 
       Serial.println("Failed to send data");
       Serial.println(fbdo.errorReason());
     }
